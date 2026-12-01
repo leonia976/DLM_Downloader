@@ -10,6 +10,8 @@ in italiano e qualche riga in inglese, ma tradurre il testo nel codice è davver
 - **Architettura moderna .NET 10:** Sviluppato con le ultime funzionalità di C# e .NET 10 per offrire prestazioni elevate e reattività.
 - **Interfaccia grafica intuitiva:** Nessun bisogno di ricordare complessi comandi da terminale: incolla il link, scegli le opzioni e avvia il download.
 - **Scelta di formato e qualità:** Permette di selezionare facilmente la risoluzione video e audio preferita o estrarre solo la traccia audio.
+- **Download:** Permette di scaricare link Singoli, multipli o link playlist
+- (Modalità Batch/Multipli o Playlist), permette di scegliere che link tenere e che link cancellare dalla lista.
 - **Scelta Sottotitoli:** Permette di selezionare facilmente i sottotitoli da scaricare per includerli poi magari con:
 [MKVToolNix](https://mkvtoolnix.download/downloads.html) .
 - **Cronologia:** i link verranno salvati su file di testo (cronologia_link.txt) e memorizzati nella sezione cronologia, permettendo oltre di memorizzarli, di riattivarli, testarli e cancellarli.

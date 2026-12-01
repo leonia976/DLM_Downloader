@@ -12,6 +12,7 @@ Currently in Italian with a few lines in English, though translating the text di
 * **Modern .NET 10 Architecture:** Developed with the latest features of C# and .NET 10 to deliver high performance and responsiveness.
 * **Intuitive Graphical Interface:** No need to remember complex terminal commands—just paste the link, choose the options, and start the download.
 * **Choice of Format and Quality:** Easily select your preferred video and audio resolution, or extract just the audio track.
+* **Download:** Supports single, multiple, or playlist links (Batch/Multiple or Playlist mode), allowing you to easily keep or delete specific links from the queue.
 * **Subtitle Selection:** Easily select the subtitles to download (which you can later mux using tools like MKVToolNix).
 * **History:** Links are saved to a text file (`history_link.txt`) and stored in the history section, allowing you to save, reactivate, test, and delete them.
 * **Extra:** Includes *Download Activity*, a calendar view that tracks everything you download.

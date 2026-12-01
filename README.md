@@ -52,5 +52,5 @@ Questo software è destinato esclusivamente a uso personale ed educativo. Gli ut
 ## 📄 Licenza
 Distribuito sotto licenza MIT. Consulta il file `LICENSE` per maggiori informazioni.
 
-
+###### by Al leoni
 

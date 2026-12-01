@@ -48,7 +48,7 @@ Un downloader video desktop moderno, veloce e intuitivo sviluppato in **C# (.NET
 [Visual Studio 2026](https://visualstudio.microsoft.com/it/downloads/)
 
 ## 🗔 Gui 
-C# WPF
+**C# WPF**
 
 ## ⚠️ Avvertenze (Disclaimer)
 Questo software è destinato esclusivamente a uso personale ed educativo. Gli utenti sono tenuti a rispettare le leggi sul diritto d'autore e i termini di servizio delle piattaforme da cui scaricano i contenuti.

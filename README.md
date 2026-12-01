@@ -12,7 +12,7 @@ in italiano e qualche riga in inglese, ma tradurre il testo nel codice è davver
 - **Scelta di formato e qualità:** Permette di selezionare facilmente la risoluzione video e audio preferita o estrarre solo la traccia audio.
 - **Scelta Sottotitoli:** Permette di selezionare facilmente i sottotitoli da scaricare per includerli poi magari con:
 [MKVToolNix](https://mkvtoolnix.download/downloads.html) .
-- **Cronologia:** i link verranno salvati su file di testo (cronologia_link.txt) e memorizzati nella sezione cronologia, permettendo oltre di memorizzarli, riattivarli, testarli e cancellarli.
+- **Cronologia:** i link verranno salvati su file di testo (cronologia_link.txt) e memorizzati nella sezione cronologia, permettendo oltre di memorizzarli, di riattivarli, testarli e cancellarli.
 - **Extra:** Attività download (un calendario che memorizza tutto ciò che scarichi)
 - 
 ## 📸 Screenshot

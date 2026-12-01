@@ -1,6 +1,6 @@
 # DLM Downloader 🎬
 
-Un downloader video desktop moderno WPF, veloce e intuitivo sviluppato in **C# (.NET 10)** basato su **yt-dlp**, **FFmpeg** e **Deno**. Permette di scaricare facilmente video e audio da centinaia di siti web supportati attraverso un'interfaccia grafica semplice e pulita.
+Un downloader video desktop moderno, veloce e intuitivo sviluppato in **C# (.NET 10)** basato su **yt-dlp**, **FFmpeg** e **Deno**. Permette di scaricare facilmente video e audio da centinaia di siti web supportati attraverso un'interfaccia grafica semplice e pulita.
 
 ## ✨ Caratteristiche principali
 - **Basato su yt-dlp + Deno:** Sfrutta `yt-dlp` affiancato dal runtime **Deno** per risolvere automaticamente le sfide JavaScript dei player web e garantire la massima compatibilità con YouTube e centinaia di altre piattaforme.
@@ -9,6 +9,7 @@ Un downloader video desktop moderno WPF, veloce e intuitivo sviluppato in **C# (
 - **Scelta di formato e qualità:** Permette di selezionare facilmente la risoluzione video e audio preferita o estrarre solo la traccia audio.
 - **Scelta Sottotitoli:** Permette di selezionare facilmente i sottotitoli da scaricare per includerli poi magari con:
 [MKVToolNix](https://mkvtoolnix.download/downloads.html) .
+
 - **Cronologia:** i link verranno memorizzati nella sezione cronologia, permettendo di memorizzarli, riattivarli, testarli e cancellarli.
   
 ## 📸 Screenshot
@@ -45,6 +46,9 @@ Un downloader video desktop moderno WPF, veloce e intuitivo sviluppato in **C# (
 
 ## 🛠️ IDE usato
 [Visual Studio 2026](https://visualstudio.microsoft.com/it/downloads/)
+
+## Gui 
+C# WPF
 
 ## ⚠️ Avvertenze (Disclaimer)
 Questo software è destinato esclusivamente a uso personale ed educativo. Gli utenti sono tenuti a rispettare le leggi sul diritto d'autore e i termini di servizio delle piattaforme da cui scaricano i contenuti.

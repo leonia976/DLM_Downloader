@@ -51,10 +51,7 @@ Un downloader video desktop moderno, veloce e intuitivo sviluppato in **C# (.NET
 **C# WPF**
 
 ## ⚠️ Avvertenze (Disclaimer)
-Questo software è destinato esclusivamente a uso personale ed educativo. Gli utenti sono tenuti a rispettare le leggi sul diritto d'autore e i termini di servizio delle piattaforme da cui scaricano i contenuti.
-
-## 📄 Licenza
-Distribuito sotto licenza MIT. Consulta il file `LICENSE` per maggiori informazioni.
+Questo software è destinato esclusivamente a uso personale ed educativo.
 
 ###### by Al leoni
 

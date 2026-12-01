@@ -8,7 +8,7 @@ in Italian and a few lines in English, but translating the text into the code is
 
 **✨ Main features**
 
-yt-dlp + Deno-based: Leverageyt-dlp alongside the Deno runtime to automatically solve web players' JavaScript challenges and ensure maximum compatibility with YouTube and hundreds of other platforms.
+yt-dlp + Deno-based: Leverage yt-dlp alongside the Deno runtime to automatically solve web players' JavaScript challenges and ensure maximum compatibility with YouTube and hundreds of other platforms.
 Modern architecture.NET 10: Developed with the latest features of C# and -.NET 10 to deliver high performance and responsiveness.
 Intuitive graphical interface: No need to remember complex terminal commands: paste the link, choose the options and start the download.
 Choice of format and quality: Allows you to easily select your preferred video and audio resolution or extract just the audio track.

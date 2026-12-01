@@ -2,6 +2,9 @@
 
 Un downloader video desktop moderno, veloce e intuitivo sviluppato in **C# (.NET 10)** basato su **yt-dlp**, **FFmpeg** e **Deno**. Permette di scaricare facilmente video e audio da centinaia di siti web supportati attraverso un'interfaccia grafica semplice e pulita.
 
+# ⚑ Lingua GUI
+**in italiano e qualche riga in inglese, ma tradurre il testo nel codice è davvero molto facile**
+
 ## ✨ Caratteristiche principali
 - **Basato su yt-dlp + Deno:** Sfrutta `yt-dlp` affiancato dal runtime **Deno** per risolvere automaticamente le sfide JavaScript dei player web e garantire la massima compatibilità con YouTube e centinaia di altre piattaforme.
 - **Architettura moderna .NET 10:** Sviluppato con le ultime funzionalità di C# e .NET 10 per offrire prestazioni elevate e reattività.

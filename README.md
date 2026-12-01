@@ -7,7 +7,9 @@ Un downloader video desktop moderno, veloce e intuitivo sviluppato in **C# (.NET
 - **Architettura moderna .NET 10:** Sviluppato con le ultime funzionalità di C# e .NET 10 per offrire prestazioni elevate e reattività.
 - **Interfaccia grafica intuitiva:** Nessun bisogno di ricordare complessi comandi da terminale: incolla il link, scegli le opzioni e avvia il download.
 - **Scelta di formato e qualità:** Permette di selezionare facilmente la risoluzione video e audio preferita o estrarre solo la traccia audio.
-
+- **Scelta Sottotitoli:** Permette di selezionare facilmente i sottotitoli da scaricare per includerli poi magari con:
+[MKVToolNix](https://mkvtoolnix.download/downloads.html) .
+- 
 ## 📸 Screenshot
 <img width="1169" height="930" alt="Screenshot_1" src="https://github.com/user-attachments/assets/f601fd8f-6065-4ce2-950e-22e7005cb7d4" />
 <img width="1169" height="927" alt="Screenshot_2" src="https://github.com/user-attachments/assets/1580c073-4279-465b-a2e9-fcdb3b966d68" />

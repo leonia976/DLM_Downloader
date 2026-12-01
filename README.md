@@ -1,4 +1,4 @@
-# DLM Downloader 🎬
+# 🎬 DLM Downloader 🎬
 
 Un downloader video desktop moderno, veloce e intuitivo sviluppato in **C# (.NET 10)** basato su **yt-dlp**, **FFmpeg** e **Deno**. Permette di scaricare facilmente video e audio da centinaia di siti web supportati attraverso un'interfaccia grafica semplice e pulita.
 
@@ -47,7 +47,7 @@ Un downloader video desktop moderno, veloce e intuitivo sviluppato in **C# (.NET
 ## 🛠️ IDE usato
 [Visual Studio 2026](https://visualstudio.microsoft.com/it/downloads/)
 
-## Gui 
+## 🗔 Gui 
 C# WPF
 
 ## ⚠️ Avvertenze (Disclaimer)

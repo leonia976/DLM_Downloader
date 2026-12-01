@@ -1,59 +1,48 @@
-# 🎬 DLM Downloader 🎬
+🎬 DLM Downloader 🎬
+A modern, fast and intuitive desktop video downloader developed in C# (.NET 10) based on yt-dlp, FFmpeg and Deno. It allows you to easily download video and audio from hundreds of supported websites through a simple and clean graphical interface.
 
-Un downloader video desktop moderno, veloce e intuitivo sviluppato in **C# (.NET 10)** basato su **yt-dlp**, **FFmpeg** e **Deno**. Permette di scaricare facilmente video e audio da centinaia di siti web supportati attraverso un'interfaccia grafica semplice e pulita.
+⚑ GUI language
+in Italian and a few lines in English, but translating the text into the code is really very easy
 
-# ⚑ Lingua GUI
-in italiano e qualche riga in inglese, ma tradurre il testo nel codice è davvero molto facile
+✨ Main features
+yt-dlp + Deno-based: Leverageyt-dlp alongside the Deno runtime to automatically solve web players' JavaScript challenges and ensure maximum compatibility with YouTube and hundreds of other platforms.
+Modern architecture.NET 10: Developed with the latest features of C# and -.NET 10 to deliver high performance and responsiveness.
+Intuitive graphical interface: No need to remember complex terminal commands: paste the link, choose the options and start the download.
+Choice of format and quality: Allows you to easily select your preferred video and audio resolution or extract just the audio track.
+Choice Subtitles: Allows you to easily select the subtitles to download and then perhaps include them with: MKVToolNix.
+History: Links will be saved to text files (history_link.txt) and stored in the history section, allowing you to store, reactivate, test, and delete them.
+Extra: Download Activity (a calendar that stores everything you download)
+📸 Screenshot
 
-## ✨ Caratteristiche principali
-- **Basato su yt-dlp + Deno:** Sfrutta `yt-dlp` affiancato dal runtime **Deno** per risolvere automaticamente le sfide JavaScript dei player web e garantire la massima compatibilità con YouTube e centinaia di altre piattaforme.
-- **Architettura moderna .NET 10:** Sviluppato con le ultime funzionalità di C# e .NET 10 per offrire prestazioni elevate e reattività.
-- **Interfaccia grafica intuitiva:** Nessun bisogno di ricordare complessi comandi da terminale: incolla il link, scegli le opzioni e avvia il download.
-- **Scelta di formato e qualità:** Permette di selezionare facilmente la risoluzione video e audio preferita o estrarre solo la traccia audio.
-- **Scelta Sottotitoli:** Permette di selezionare facilmente i sottotitoli da scaricare per includerli poi magari con:
-[MKVToolNix](https://mkvtoolnix.download/downloads.html) .
-- **Cronologia:** i link verranno salvati su file di testo (cronologia_link.txt) e memorizzati nella sezione cronologia, permettendo oltre di memorizzarli, di riattivarli, testarli e cancellarli.
-- **Extra:** Attività download (un calendario che memorizza tutto ciò che scarichi)
+🚀 How to get started
+Option 1: Download the already compiled version (Recommended)
+Go to the Releases section of the repository.
+Download the latest archive.zip for Windows.
+Extract the folder and startDLM_Downloader.exe -.
+Click on the Binari button to download all files.
+Paste the link and download
+Option 2: Compile from source code
+Download the source
 
-## 📸 Screenshot
-<img width="1169" height="930" alt="Screenshot_1" src="https://github.com/user-attachments/assets/f601fd8f-6065-4ce2-950e-22e7005cb7d4" />
-<img width="1169" height="927" alt="Screenshot_2" src="https://github.com/user-attachments/assets/1580c073-4279-465b-a2e9-fcdb3b966d68" />
-<img width="1171" height="927" alt="Screenshot_3" src="https://github.com/user-attachments/assets/8d02c9cb-5689-4ba8-b5de-2483b7337f07" />
+Prerequisites
+.NET 10 SDK
+yt-dlp (yt-dlp.exe)
+Deno (deno.exe, used byyt-dlp as a JavaScript runtime for extracting protected streams)
+FFmpeg (ffmpeg.exe, required to properly merge high-resolution video and audio tracks)
+(Note: Make sure they are in the bin folder in the root of the executable.)yt-dlp.exedeno.exeffmpeg.exe
 
+🛠️ Technologies used
+C# / .NET 10
+yt-dlp
+Deno (JavaScript Runtime)
+FFmpeg
+🛠️ Used IDE
+Visual Studio 2026
 
-## 🚀 Come iniziare
+🗔 Gui
+C# WPF
 
-### Opzione 1: Scarica la versione già compilata (Consigliato)
-1. Vai nella sezione [**Releases**](https://github.com/leonia976/DLM_Downloader/releases/tag/DLM_Downloader) del repository.
-2. Scarica l'ultimo archivio `.zip` per Windows.
-3. Estrai la cartella e avvia `DLM_Downloader.exe`.
-4. Clicca sul bottone Binari per scaricare tutti i file.
-5. Incolla il link e scarica
-   
-### Opzione 2: Compila dal codice sorgente
-[Scarica il sorgente](https://github.com/leonia976/DLM_Downloader/archive/refs/tags/DLM_Downloader.zip)
+⚠️Warnings (Disclaimer)
+This software is intended for personal and educational use only.
 
-#### Prerequisiti
-- [.NET 10 SDK](https://dotnet.microsoft.com/it-it/download/dotnet/10.0)
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`yt-dlp.exe`)
-- [Deno](https://github.com/denoland/deno) (`deno.exe`, utilizzato da `yt-dlp` come runtime JavaScript per l'estrazione dei flussi protetti)
-- [FFmpeg](https://ffmpeg.org/download.html) (`ffmpeg.exe`, necessario per unire correttamente le tracce video e audio ad alta risoluzione)
-
-*(Nota: assicurati che `yt-dlp.exe`, `deno.exe` e `ffmpeg.exe` si trovino nella cartella bin nella root dell'eseguibile).*
-
-## 🛠️ Tecnologie utilizzate
-- **C# / .NET 10**
-- **yt-dlp**
-- **Deno** (JavaScript Runtime)
-- **FFmpeg**
-
-## 🛠️ IDE usato
-[Visual Studio 2026](https://visualstudio.microsoft.com/it/downloads/)
-
-## 🗔 Gui 
-**C# WPF**
-
-## ⚠️ Avvertenze (Disclaimer)
-Questo software è destinato esclusivamente a uso personale ed educativo.
-
-###### by Al leoni
+by The Lions

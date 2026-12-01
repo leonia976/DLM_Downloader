@@ -17,10 +17,11 @@ Currently in Italian with a few lines in English, though translating the text di
 * **Extra:** Includes *Download Activity*, a calendar view that tracks everything you download.
 
 ## 📸 Screenshots
+<img width="1169" height="930" alt="724526678-f601fd8f-6065-4ce2-950e-22e7005cb7d4" src="https://github.com/user-attachments/assets/fb56ec2e-6a53-4fa4-8742-d13da221b3ff" />
+<img width="1169" height="927" alt="724526667-1580c073-4279-465b-a2e9-fcdb3b966d68" src="https://github.com/user-attachments/assets/4611547b-6e13-4e49-b366-30acabe81f69" />
+<img width="1171" height="927" alt="724526652-8d02c9cb-5689-4ba8-b5de-2483b7337f07" src="https://github.com/user-attachments/assets/0256d84e-af87-4263-b671-c22306faa586" />
 
-<img width="1169" height="930" alt="Screenshot 1" src="https://github.com" />
-<img width="1169" height="927" alt="Screenshot 2" src="https://github.com" />
-<img width="1171" height="927" alt="Screenshot 3" src="https://github.com" />
+
 
 ## 🚀 How to Get Started
 

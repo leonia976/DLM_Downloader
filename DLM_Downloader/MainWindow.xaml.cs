@@ -9,8 +9,10 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
 namespace AL_DL;
-
+// Classe leggera per ogni riga della playlist
 public class PlaylistVideoItem
 {
 
@@ -46,7 +48,9 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _downloadCts;
     private string _lastAutoPastedUrl = string.Empty;
     private byte[]? _currentOriginalThumbBytes;
-
+    private string? _sniffedStreamUrl;
+    private string? _sniffedReferer;
+    private string? _sniffedUserAgent;
     private static readonly string _defaultDownloadFolder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "AL_DL");
 
@@ -509,11 +513,18 @@ public partial class MainWindow : Window
 
         try { _downloadCts?.Cancel(); } catch { }
 
+        // Salva lo stato attuale dello Sniffer prima del riavvio
+        bool keepSnifferActive = ChkPillSniffer?.IsChecked == true;
+
         var newWindow = new MainWindow();
+        if (newWindow.ChkPillSniffer != null)
+            newWindow.ChkPillSniffer.IsChecked = keepSnifferActive;
+
         Application.Current.MainWindow = newWindow;
         newWindow.Show();
         Close();
     }
+
 
 
     private async void LstPlaylist_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -620,7 +631,9 @@ public partial class MainWindow : Window
         _thumbCts?.Cancel();
         _thumbCts = new CancellationTokenSource();
         var token = _thumbCts.Token;
-
+        _sniffedStreamUrl = null;
+        _sniffedReferer = null;
+        _sniffedUserAgent = null;
         // 1. MODALITÀ BATCH: Gestisce sia link singoli multipli che playlist
         if (isBatch)
         {
@@ -807,29 +820,23 @@ public partial class MainWindow : Window
         // 1. CARICAMENTO ISTANTANEO MINIATURA YOUTUBE DALL'ID URL
         bool thumbAlreadyLoaded = false;
         string? urlYtId = ExtractYouTubeVideoId(cleanUrl);
-        // AppendLog($"[DEBUG] URL pulito: {cleanUrl} | ID estratto: {urlYtId ?? "NULL"}");
 
         if (!string.IsNullOrEmpty(urlYtId))
         {
             string[] candidateUrls =
             {
-// ✅ CORRETTO (incolla questo al loro posto):
-$"https://i.ytimg.com/vi/{urlYtId}/maxresdefault.jpg",
-$"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
-    };
+            $"https://ytimg.com{urlYtId}/maxresdefault.jpg",
+            $"https://ytimg.com{urlYtId}/hqdefault.jpg"
+        };
 
             foreach (var thumbUrl in candidateUrls)
             {
                 try
                 {
                     using var response = await _httpClient.GetAsync(thumbUrl, token);
-                 //   AppendLog($"[DEBUG] Richiesta {thumbUrl} -> Status: {(int)response.StatusCode}");
-
                     if (!response.IsSuccessStatusCode) continue;
 
                     byte[] fastBytes = await response.Content.ReadAsByteArrayAsync(token);
-                    // AppendLog($"[DEBUG] Scaricati {fastBytes.Length} byte");
-
                     if (fastBytes != null && fastBytes.Length > 2000)
                     {
                         _currentOriginalThumbBytes = fastBytes;
@@ -845,19 +852,21 @@ $"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
                         }
 
                         ImgThumbnail.Source = bmp;
-                        ImgThumbnail.Visibility = Visibility.Visible; // Forza la visibilità
+                        ImgThumbnail.Visibility = Visibility.Visible;
                         thumbAlreadyLoaded = true;
-                        //AppendLog("[DEBUG] Immagine assegnata a ImgThumbnail!");
                         break;
                     }
                 }
-                catch (Exception ex)
-                {
-                    AppendLog($"[DEBUG ERRORE] {ex.GetType().Name}: {ex.Message}");
-                }
+                catch { }
             }
         }
 
+        // SE L'UTENTE HA FORZATO LA PILLOLA "🌐 SNIFFER WEB", SALTA DIRETTAMENTE ALLO SNIFFER
+        if (ChkPillSniffer?.IsChecked == true && string.IsNullOrEmpty(urlYtId))
+        {
+            await TrySniffAndPopulateCardAsync(cleanUrl, thumbAlreadyLoaded, token);
+            return;
+        }
 
         // 2. ANALISI COMPLETA CON YT-DLP PER TITOLO, DURATA, RISOLUZIONI, AUDIO E SOTTOTITOLI
         string ytDlpPath = Path.Combine(AppContext.BaseDirectory, "bin", "yt-dlp.exe");
@@ -871,7 +880,6 @@ $"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
             return;
         }
 
-
         var psi = new ProcessStartInfo
         {
             FileName = ytDlpPath,
@@ -884,8 +892,6 @@ $"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
         psi.ArgumentList.Add("--no-playlist");
         psi.ArgumentList.Add("--skip-download");
         psi.ArgumentList.Add("--no-warnings");
-
-
 
         string browserCookie = (CmbBrowserCookies?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "none";
         if (!string.IsNullOrEmpty(browserCookie) && browserCookie != "none")
@@ -911,16 +917,17 @@ $"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
         await process.WaitForExitAsync(token);
 
         string jsonOutput = stdoutTask.Result;
+
+        // FALLBACK AUTOMATICO: Se yt-dlp fallisce, avvia WebView2 per cercare stream nascosti
         if (string.IsNullOrWhiteSpace(jsonOutput))
         {
-            if (!thumbAlreadyLoaded) LoadDefaultThumbnail();
-            TxtVideoTitle.Text = "Nessuna anteprima trovata";
             if (!string.IsNullOrWhiteSpace(stderrTask.Result))
-                AppendLog($"[YT-DLP ERRORE] {stderrTask.Result.Trim()}");
+                AppendLog($"[YT-DLP] {stderrTask.Result.Trim()}");
+
+            await TrySniffAndPopulateCardAsync(cleanUrl, thumbAlreadyLoaded, token);
             return;
         }
 
-        // Prende solo la riga JSON valida (ignora eventuali avvisi di console nello stdout)
         string cleanJson = jsonOutput
             .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
             .FirstOrDefault(line => line.TrimStart().StartsWith("{")) ?? jsonOutput;
@@ -992,14 +999,8 @@ $"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
             byte[]? imageBytes = null;
             if (!string.IsNullOrEmpty(bestThumbUrl))
             {
-                try
-                {
-                    imageBytes = await _httpClient.GetByteArrayAsync(bestThumbUrl, token);
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
+                try { imageBytes = await _httpClient.GetByteArrayAsync(bestThumbUrl, token); }
+                catch (OperationCanceledException) { throw; }
                 catch { }
             }
 
@@ -1019,6 +1020,310 @@ $"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
             }
         }
     }
+    private async Task TrySniffAndPopulateCardAsync(string pageUrl, bool thumbAlreadyLoaded, CancellationToken token)
+    {
+        AppendLog("[SNIFFER] Avvio browser invisibile per intercettare flussi .m3u8 / .mp4...");
+        TxtVideoTitle.Text = "🌐 Ricerca flusso video nascosto nella pagina...";
+
+        var (sniffedUrl, referer, userAgent, pageTitle) = await SniffVideoStreamWithWebViewAsync(pageUrl, token);
+
+        // Se il browser invisibile non trova nulla, apre la finestra interattiva per permetterti di premere Play
+        if (string.IsNullOrEmpty(sniffedUrl) && !token.IsCancellationRequested)
+        {
+            AppendLog("[SNIFFER] Nessun avvio automatico rilevato. Apertura finestra browser interattiva...");
+            TxtVideoTitle.Text = "🌐 Premi Play nella finestra aperta per catturare il video...";
+            (sniffedUrl, referer, userAgent, pageTitle) = await SniffInteractiveWindowAsync(pageUrl, token);
+        }
+
+        if (!string.IsNullOrEmpty(sniffedUrl))
+        {
+            _sniffedStreamUrl = sniffedUrl;
+            _sniffedReferer = referer;
+            _sniffedUserAgent = userAgent;
+
+            string cleanTitle = string.IsNullOrWhiteSpace(pageTitle) ? "Flusso Video Rilevato" : pageTitle.Trim();
+            TxtVideoTitle.Text = $"🌐 {cleanTitle}";
+            AppendLog($"[SNIFFER OK] Trovato: {sniffedUrl}");
+
+            _videoCards.Clear();
+            _audioCards.Clear();
+            _subtitleItems.Clear();
+
+            string streamType = sniffedUrl.Contains(".m3u8", StringComparison.OrdinalIgnoreCase) ? "HLS"
+                              : sniffedUrl.Contains(".mpd", StringComparison.OrdinalIgnoreCase) ? "DASH"
+                              : "MP4";
+
+            _videoCards.Add(new VideoFormatCard
+            {
+                ResolutionLabel = "WEB",
+                SizeText = $"{streamType} Stream",
+                FpsText = "Auto",
+                CodecText = streamType,
+                FormatFilter = "best",
+                IsBest = true,
+                IsSelected = true
+            });
+
+            TabVideoHeader.Text = "🎬 Video (1)";
+            TabAudioHeader.Text = "🎵 Audio (0)";
+            TabSubtitlesHeader.Text = "💬 Sottotitoli (0)";
+            BadgeDuration.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            if (!thumbAlreadyLoaded) LoadDefaultThumbnail();
+            TxtVideoTitle.Text = "Nessun flusso video rilevato nella pagina";
+            AppendLog("[SNIFFER] Operazione annullata o nessun flusso video trovato.");
+        }
+    }
+
+    private async Task<(string? StreamUrl, string? Referer, string? UserAgent, string? PageTitle)> SniffInteractiveWindowAsync(string pageUrl, CancellationToken token)
+    {
+        var tcs = new TaskCompletionSource<(string?, string?, string?, string?)>();
+        const string defaultUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
+
+        await Dispatcher.InvokeAsync(async () =>
+        {
+            Window? popup = null;
+            WebView2? webView = null;
+
+            try
+            {
+                popup = new Window
+                {
+                    Title = "🌐 Sniffer Interattivo — Avvia il video (Play) per catturare il flusso",
+                    Width = 960,
+                    Height = 620,
+                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    Owner = this,
+                    Background = new System.Windows.Media.SolidColorBrush(
+                        (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#181818"))
+                };
+
+                webView = new WebView2();
+                popup.Content = webView;
+
+                popup.Closed += (_, _) =>
+                {
+                    if (!tcs.Task.IsCompleted)
+                        tcs.TrySetResult((null, null, null, null));
+                    try { webView?.Dispose(); } catch { }
+                };
+
+                popup.Show();
+
+                string userDataDir = Path.Combine(Path.GetTempPath(), "AL_DL_WebView2");
+                var env = await CoreWebView2Environment.CreateAsync(userDataFolder: userDataDir);
+                await webView.EnsureCoreWebView2Async(env);
+
+                webView.CoreWebView2.IsMuted = true;
+                webView.CoreWebView2.Settings.UserAgent = defaultUa;
+
+                // Blocca l'apertura di fastidiose finestre pop-up pubblicitarie durante il click su Play
+                webView.CoreWebView2.NewWindowRequested += (s, args) =>
+                {
+                    args.Handled = true;
+                };
+
+                void CheckAndCapture(string url, string referer, string? contentType = null)
+                {
+                    if (tcs.Task.IsCompleted || string.IsNullOrWhiteSpace(url)) return;
+                    string lower = url.ToLowerInvariant();
+                    if (lower.StartsWith("blob:") || lower.StartsWith("data:")) return;
+
+                    bool byUrl = lower.Contains(".m3u8") ||
+                                 lower.Contains(".mpd") ||
+                                 lower.Contains("m3u8?") ||
+                                 (lower.Contains(".mp4") && !lower.Contains("preview") && !lower.Contains("thumb"));
+
+                    bool byMime = !string.IsNullOrEmpty(contentType) &&
+                                  (contentType.Contains("mpegurl") ||
+                                   contentType.Contains("dash+xml") ||
+                                   contentType.Contains("video/mp4") ||
+                                   contentType.Contains("video/webm"));
+
+                    if (byUrl || byMime)
+                    {
+                        string title = webView?.CoreWebView2?.DocumentTitle ?? "Video intercettato";
+                        tcs.TrySetResult((url, referer, defaultUa, title));
+                        Dispatcher.InvokeAsync(() => { try { popup?.Close(); } catch { } });
+                    }
+                }
+
+                webView.CoreWebView2.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+                webView.CoreWebView2.WebResourceRequested += (s, args) =>
+                {
+                    string referer = args.Request.Headers.Contains("Referer")
+                        ? args.Request.Headers.GetHeader("Referer")
+                        : pageUrl;
+                    CheckAndCapture(args.Request.Uri, referer);
+                };
+
+                webView.CoreWebView2.WebResourceResponseReceived += (s, args) =>
+                {
+                    try
+                    {
+                        string ct = args.Response.Headers.Contains("Content-Type")
+                            ? args.Response.Headers.GetHeader("Content-Type").ToLowerInvariant()
+                            : string.Empty;
+                        string referer = args.Request.Headers.Contains("Referer")
+                            ? args.Request.Headers.GetHeader("Referer")
+                            : pageUrl;
+                        CheckAndCapture(args.Request.Uri, referer, ct);
+                    }
+                    catch { }
+                };
+
+                webView.CoreWebView2.Navigate(pageUrl);
+            }
+            catch (Exception ex)
+            {
+                tcs.TrySetException(ex);
+                try { popup?.Close(); } catch { }
+            }
+        });
+
+        using var reg = token.Register(() => tcs.TrySetCanceled());
+        return await tcs.Task;
+    }
+
+
+    private async Task<(string? StreamUrl, string? Referer, string? UserAgent, string? PageTitle)> SniffVideoStreamWithWebViewAsync(string pageUrl, CancellationToken token)
+    {
+        var tcs = new TaskCompletionSource<(string?, string?, string?, string?)>();
+        WebView2? webView = null;
+        const string defaultUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
+
+        await Dispatcher.InvokeAsync(async () =>
+        {
+            try
+            {
+                string userDataDir = Path.Combine(Path.GetTempPath(), "AL_DL_WebView2");
+                var env = await CoreWebView2Environment.CreateAsync(userDataFolder: userDataDir);
+
+                webView = new WebView2 { Width = 1280, Height = 720, Visibility = Visibility.Collapsed };
+                await webView.EnsureCoreWebView2Async(env);
+
+                webView.CoreWebView2.IsMuted = true;
+                webView.CoreWebView2.Settings.UserAgent = defaultUa;
+
+                // 1. Controlla l'URL della richiesta
+                webView.CoreWebView2.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+                webView.CoreWebView2.WebResourceRequested += (s, args) =>
+                {
+                    string reqUrl = args.Request.Uri;
+                    string lower = reqUrl.ToLowerInvariant();
+
+                    bool isStreamUrl = !lower.StartsWith("blob:") &&
+                                       (lower.Contains(".m3u8") ||
+                                        lower.Contains(".mpd") ||
+                                        lower.Contains("m3u8?") ||
+                                        (lower.Contains(".mp4") && !lower.Contains("preview") && !lower.Contains("thumb")));
+
+                    if (isStreamUrl && !tcs.Task.IsCompleted)
+                    {
+                        string referer = args.Request.Headers.Contains("Referer")
+                            ? args.Request.Headers.GetHeader("Referer")
+                            : pageUrl;
+
+                        string title = webView?.CoreWebView2?.DocumentTitle ?? "Video intercettato";
+                        tcs.TrySetResult((reqUrl, referer, defaultUa, title));
+                    }
+                };
+
+                // 2. Controlla il Content-Type della risposta (cattura flussi HLS/MP4 senza estensione nell'URL!)
+                webView.CoreWebView2.WebResourceResponseReceived += (s, args) =>
+                {
+                    if (tcs.Task.IsCompleted) return;
+                    string resUrl = args.Request.Uri;
+                    if (resUrl.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)) return;
+
+                    try
+                    {
+                        if (args.Response.Headers.Contains("Content-Type"))
+                        {
+                            string contentType = args.Response.Headers.GetHeader("Content-Type").ToLowerInvariant();
+                            bool isVideoMime = contentType.Contains("mpegurl") ||       // application/vnd.apple.mpegurl o x-mpegurl
+                                               contentType.Contains("dash+xml") ||      // application/dash+xml
+                                               contentType.Contains("video/mp4") ||
+                                               contentType.Contains("video/webm");
+
+                            if (isVideoMime)
+                            {
+                                string referer = args.Request.Headers.Contains("Referer")
+                                    ? args.Request.Headers.GetHeader("Referer")
+                                    : pageUrl;
+
+                                string title = webView?.CoreWebView2?.DocumentTitle ?? "Video intercettato";
+                                tcs.TrySetResult((resUrl, referer, defaultUa, title));
+                            }
+                        }
+                    }
+                    catch { }
+                };
+
+                // 3. Chiude banner cookie e clicca su video/player anche dentro gli iframe
+                webView.CoreWebView2.NavigationCompleted += async (s, args) =>
+                {
+                    if (!args.IsSuccess || tcs.Task.IsCompleted) return;
+
+                    for (int attempt = 0; attempt < 3; attempt++)
+                    {
+                        await Task.Delay(2500);
+                        if (tcs.Task.IsCompleted || webView?.CoreWebView2 == null) break;
+
+                        try
+                        {
+                            string autoClickScript = @"
+                            (function() {
+                                // Prova a chiudere banner cookie comuni
+                                const cookieBtns = Array.from(document.querySelectorAll('button, a'))
+                                    .filter(el => /accetta|accept|agree|consent|ok|chiudi/i.test(el.innerText));
+                                if (cookieBtns.length > 0) cookieBtns[0].click();
+
+                                // Prova ad avviare il player nella pagina principale
+                                const target = document.querySelector('video, .vjs-big-play-button, .jw-icon-display, [class*=""play""], [aria-label*=""Play""]');
+                                if (target) target.click();
+
+                                // Prova a cliccare al centro degli iframe video
+                                const iframes = document.querySelectorAll('iframe');
+                                iframes.forEach(f => {
+                                    if (f.offsetWidth > 200 && f.offsetHeight > 150) {
+                                        f.click();
+                                    }
+                                });
+                            })();";
+                            await webView.CoreWebView2.ExecuteScriptAsync(autoClickScript);
+                        }
+                        catch { }
+                    }
+                };
+
+                webView.CoreWebView2.Navigate(pageUrl);
+            }
+            catch (Exception ex)
+            {
+                tcs.TrySetException(ex);
+            }
+        });
+
+        using var reg = token.Register(() => tcs.TrySetCanceled());
+        var timeoutTask = Task.Delay(TimeSpan.FromSeconds(22), token);
+
+        var completed = await Task.WhenAny(tcs.Task, timeoutTask);
+
+        await Dispatcher.InvokeAsync(() =>
+        {
+            try { webView?.Dispose(); } catch { }
+        });
+
+        if (completed == tcs.Task && tcs.Task.IsCompletedSuccessfully)
+            return await tcs.Task;
+
+        return (null, null, null, null);
+    }
+
+
 
 
 
@@ -2057,9 +2362,49 @@ $"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
             psi.ArgumentList.Add(arg);
         }
 
+        string targetUrl = url;
+        string finalOutputTemplate = outputTemplate;
+
+        if (!string.IsNullOrEmpty(_sniffedStreamUrl))
+        {
+            targetUrl = _sniffedStreamUrl;
+
+            if (!string.IsNullOrEmpty(_sniffedReferer))
+            {
+                psi.ArgumentList.Add("--referer");
+                psi.ArgumentList.Add(_sniffedReferer);
+            }
+
+            if (!string.IsNullOrEmpty(_sniffedUserAgent))
+            {
+                psi.ArgumentList.Add("--user-agent");
+                psi.ArgumentList.Add(_sniffedUserAgent);
+            }
+
+            psi.ArgumentList.Add("--hls-prefer-ffmpeg");
+
+            // Usa il titolo della pagina web al posto di %(title)s (che per gli m3u8 sarebbe "master" o "index")
+            string pageTitle = string.Empty;
+            Dispatcher.Invoke(() => pageTitle = TxtVideoTitle.Text.Replace("🌐", "").Trim());
+
+            if (!string.IsNullOrWhiteSpace(pageTitle) &&
+                !pageTitle.StartsWith("Copia un link", StringComparison.OrdinalIgnoreCase) &&
+                !pageTitle.StartsWith("Ricerca flusso", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (char c in Path.GetInvalidFileNameChars())
+                    pageTitle = pageTitle.Replace(c, '_');
+
+                if (pageTitle.Length > 100)
+                    pageTitle = pageTitle.Substring(0, 100).Trim();
+
+                string folder = Path.GetDirectoryName(outputTemplate) ?? DownloadFolderPath;
+                finalOutputTemplate = Path.Combine(folder, $"{pageTitle}.%(ext)s");
+            }
+        }
+
         psi.ArgumentList.Add("-o");
-        psi.ArgumentList.Add(outputTemplate);
-        psi.ArgumentList.Add(url);
+        psi.ArgumentList.Add(finalOutputTemplate);
+        psi.ArgumentList.Add(targetUrl);
 
         using var process = new Process { StartInfo = psi };
 
@@ -2118,6 +2463,7 @@ $"https://i.ytimg.com/vi/{urlYtId}/hqdefault.jpg"
 
         await process.WaitForExitAsync(token);
     }
+
 
 
 

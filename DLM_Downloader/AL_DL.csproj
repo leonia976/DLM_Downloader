@@ -4,11 +4,12 @@
   <OutputType>WinExe</OutputType>
   <TargetFramework>net10.0-windows</TargetFramework>
   <RootNamespace>AL_DL</RootNamespace>
-  <AssemblyName>DLM_Downloader</AssemblyName>
+  <AssemblyName>AL Downloader</AssemblyName>
   <Nullable>enable</Nullable>
   <ImplicitUsings>enable</ImplicitUsings>
   <UseWPF>true</UseWPF>
   <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+
   <!-- Configurazione per comprimere l'eseguibile -->
   <PublishSingleFile>true</PublishSingleFile>
   <SelfContained>true</SelfContained>
@@ -30,6 +31,7 @@
 
   <ItemGroup>
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="*" />
+	<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3124.44" />
   </ItemGroup>
 
   <ItemGroup>

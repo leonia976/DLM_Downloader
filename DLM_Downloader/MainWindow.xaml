@@ -399,6 +399,11 @@
           Style="{StaticResource TogglePillStyle}"
           Margin="0,0,6,4"
           ToolTip="Accelera il download con 16 connessioni parallele tramite aria2c.exe" />
+                                            <CheckBox x:Name="ChkPillSniffer"
+          Content="🌐 Sniffer Web"
+          Style="{StaticResource TogglePillStyle}"
+          Margin="0,0,6,4"
+          ToolTip="Cerca flussi .m3u8 / .mp4 nascosti da script JS tramite browser invisibile (si attiva anche in automatico se yt-dlp fallisce)" />
                                         </WrapPanel>
 
                                         <ScrollViewer MaxHeight="145" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

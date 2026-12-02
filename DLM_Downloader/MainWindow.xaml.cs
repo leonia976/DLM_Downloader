@@ -688,89 +688,38 @@ public partial class MainWindow : Window
 
 
 
-    private async Task LoadBatchItemsAsync(List<string> inputUrls, CancellationToken token)
+
+    private async Task LoadBatchItemsAsync(
+        List<string> inputUrls,
+        CancellationToken token)
     {
         PanelPlaylist.Visibility = Visibility.Visible;
         _playlistItems.Clear();
 
-        string ytDlpPath = Path.Combine(AppContext.BaseDirectory, "bin", "yt-dlp.exe");
-        if (!File.Exists(ytDlpPath)) return;
+        string ytDlpPath = Path.Combine(
+            AppContext.BaseDirectory, "bin", "yt-dlp.exe");
+
+        if (!File.Exists(ytDlpPath))
+        {
+            AppendLog("[PLAYLIST] yt-dlp.exe non trovato: " + ytDlpPath);
+            LblPlaylistCount.Text = "Errore: yt-dlp non trovato";
+            return;
+        }
 
         int index = 1;
 
-        foreach (var link in inputUrls)
+        foreach (string link in inputUrls)
         {
-            if (token.IsCancellationRequested) return;
+            token.ThrowIfCancellationRequested();
 
-            bool isPlaylist = link.Contains("list=", StringComparison.OrdinalIgnoreCase) ||
-                              link.Contains("/playlist", StringComparison.OrdinalIgnoreCase);
+            bool isPlaylist =
+                link.Contains("list=", StringComparison.OrdinalIgnoreCase) ||
+                link.Contains("/playlist", StringComparison.OrdinalIgnoreCase);
 
             var siteFavicon = await GetFaviconForUrlAsync(link);
 
-            if (isPlaylist)
+            if (!isPlaylist)
             {
-                LblPlaylistCount.Text = "Espansione playlist in corso...";
-
-                var psi = new ProcessStartInfo
-                {
-                    FileName = ytDlpPath,
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true
-                };
-                psi.ArgumentList.Add("--flat-playlist");
-                psi.ArgumentList.Add("--dump-json");
-                psi.ArgumentList.Add("--no-warnings ");
-                psi.ArgumentList.Add(link);
-
-                using var proc = Process.Start(psi);
-                if (proc == null) continue;
-
-                using var reg = token.Register(() => { try { if (!proc.HasExited) proc.Kill(true); } catch { } });
-
-                string? line;
-                while ((line = await proc.StandardOutput.ReadLineAsync(token)) != null)
-                {
-                    if (string.IsNullOrWhiteSpace(line)) continue;
-                    try
-                    {
-                        using var doc = System.Text.Json.JsonDocument.Parse(line);
-                        var root = doc.RootElement;
-
-                        string? videoUrl = root.TryGetProperty("webpage_url", out var wu) ? wu.GetString()
-                                         : root.TryGetProperty("url", out var u) ? u.GetString() : null;
-
-                        if (string.IsNullOrWhiteSpace(videoUrl)) continue;
-                        if (!videoUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                        {
-                            videoUrl = videoUrl.StartsWith("/")
-                                ? $"https://youtube.com{videoUrl}"
-                                : $"https://youtube.com/watch?v={videoUrl}";
-                        }
-
-                        string title = root.TryGetProperty("title", out var t) ? (t.GetString() ?? $"Video {index}") : $"Video {index}";
-                        string durationStr = FormatDurationFromJson(root);
-
-                        _playlistItems.Add(new PlaylistVideoItem
-                        {
-                            Index = index++,
-                            Url = videoUrl,
-                            Title = title,
-                            Duration = durationStr,
-                            Favicon = siteFavicon
-                        });
-
-                        LblPlaylistCount.Text = $"Elementi in coda ({_playlistItems.Count}):";
-                    }
-                    catch { }
-                }
-
-                await proc.WaitForExitAsync(token);
-            }
-            else
-            {
-                // Link singolo dentro la Modalità Batch
                 var item = new PlaylistVideoItem
                 {
                     Index = index++,
@@ -781,13 +730,167 @@ public partial class MainWindow : Window
                 };
 
                 _playlistItems.Add(item);
-                LblPlaylistCount.Text = $"Elementi in coda ({_playlistItems.Count}):";
+                LblPlaylistCount.Text =
+                    $"Elementi in coda ({_playlistItems.Count}):";
 
-                // Recupera in background titolo e durata reale del link singolo
                 _ = FetchSingleBatchItemInfoAsync(item, token);
+                continue;
+            }
+
+            LblPlaylistCount.Text = "Espansione playlist in corso...";
+            AppendLog("[PLAYLIST] Caricamento: " + link);
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = ytDlpPath,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
+            psi.ArgumentList.Add("--flat-playlist");
+            psi.ArgumentList.Add("--dump-json");
+            psi.ArgumentList.Add("--ignore-errors");
+            psi.ArgumentList.Add("--no-warnings");
+            psi.ArgumentList.Add("--yes-playlist");
+
+            string browserCookie =
+                (CmbBrowserCookies?.SelectedItem as ComboBoxItem)?
+                .Tag?.ToString() ?? "none";
+
+            if (!string.IsNullOrEmpty(browserCookie) &&
+                browserCookie != "none")
+            {
+                psi.ArgumentList.Add("--cookies-from-browser");
+                psi.ArgumentList.Add(browserCookie);
+            }
+
+            string denoPath = Path.Combine(
+                AppContext.BaseDirectory, "bin", "deno.exe");
+
+            if (File.Exists(denoPath))
+            {
+                psi.ArgumentList.Add("--js-runtimes");
+                psi.ArgumentList.Add($"deno:{denoPath}");
+            }
+
+            psi.ArgumentList.Add(link);
+
+            try
+            {
+                using var proc = Process.Start(psi);
+
+                if (proc == null)
+                    throw new Exception("Impossibile avviare yt-dlp.");
+
+                using var reg = token.Register(() =>
+                {
+                    try
+                    {
+                        if (!proc.HasExited)
+                            proc.Kill(true);
+                    }
+                    catch { }
+                });
+
+                // Legge contemporaneamente stdout e stderr
+                var stderrTask = proc.StandardError.ReadToEndAsync(token);
+
+                string? line;
+
+                while ((line = await proc.StandardOutput.ReadLineAsync(token)) != null)
+                {
+                    if (string.IsNullOrWhiteSpace(line))
+                        continue;
+
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(line);
+                        var root = doc.RootElement;
+
+                        string? videoUrl = null;
+
+                        if (root.TryGetProperty("webpage_url", out var wp))
+                            videoUrl = wp.GetString();
+
+                        if (string.IsNullOrWhiteSpace(videoUrl) &&
+                            root.TryGetProperty("original_url", out var op))
+                            videoUrl = op.GetString();
+
+                        if (string.IsNullOrWhiteSpace(videoUrl) &&
+                            root.TryGetProperty("url", out var up))
+                            videoUrl = up.GetString();
+
+                        // Fallback per gli identificativi YouTube
+                        if (!string.IsNullOrWhiteSpace(videoUrl) &&
+                            !videoUrl.StartsWith("http",
+                                StringComparison.OrdinalIgnoreCase))
+                        {
+                            videoUrl =
+                                "https://www.youtube.com/watch?v=" +
+                                Uri.EscapeDataString(videoUrl);
+                        }
+
+                        if (string.IsNullOrWhiteSpace(videoUrl))
+                            continue;
+
+                        string title =
+                            root.TryGetProperty("title", out var tp)
+                            ? tp.GetString() ?? $"Video {index}"
+                            : $"Video {index}";
+
+                        string duration = FormatDurationFromJson(root);
+
+                        _playlistItems.Add(new PlaylistVideoItem
+                        {
+                            Index = index++,
+                            Url = videoUrl,
+                            Title = title,
+                            Duration = duration,
+                            Favicon = siteFavicon
+                        });
+
+                        LblPlaylistCount.Text =
+                            $"Video nella playlist ({_playlistItems.Count}):";
+                    }
+                    catch (JsonException ex)
+                    {
+                        AppendLog("[PLAYLIST JSON] " + ex.Message);
+                    }
+                }
+
+                await proc.WaitForExitAsync(token);
+
+                string stderr = await stderrTask;
+
+                if (!string.IsNullOrWhiteSpace(stderr))
+                    AppendLog("[YT-DLP PLAYLIST] " + stderr.Trim());
+
+                AppendLog(
+                    $"[PLAYLIST] Terminato. Codice: {proc.ExitCode}. " +
+                    $"Video: {_playlistItems.Count}");
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[ERRORE PLAYLIST] " + ex.Message);
             }
         }
+
+        LblPlaylistCount.Text =
+            $"Video nella playlist ({_playlistItems.Count}):";
+
+        if (_playlistItems.Count == 0)
+        {
+            AppendLog("[PLAYLIST] Nessun video caricato.");
+            LblPlaylistCount.Text = "Playlist vuota o errore di caricamento";
+        }
     }
+
 
     private static string FormatDurationFromJson(System.Text.Json.JsonElement root)
     {

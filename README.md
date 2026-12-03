@@ -14,9 +14,12 @@ in italiano e qualche riga in inglese, ma tradurre il testo nel codice è davver
 - (Modalità Batch/Multipli o Playlist), permette di scegliere che link tenere e che link cancellare dalla lista.
 - **Scelta Sottotitoli:** Permette di selezionare facilmente i sottotitoli da scaricare per includerli poi magari con:
 [MKVToolNix](https://mkvtoolnix.download/downloads.html) .
-- **Cronologia:** i link verranno salvati su file di testo (cronologia_link.txt) e memorizzati nella sezione cronologia, permettendo oltre di memorizzarli, di riattivarli, testarli e cancellarli.
+- **Cronologia:** i link verranno salvati su file di testo (cronologia_link.txt) e memorizzati nella sezione cronologia, permettendo oltre di memorizzarli, di
+-  riattivarli, testarli e cancellarli.
 - **Extra:** Attività download (un calendario che memorizza tutto ciò che scarichi)
 - Sniffer (per provare a catturare flussi video da siti dove yt-dlp non arriva)
+trumenti come yt-dlp funzionano tramite "estrattori" specifici: se il sito web è nella lista dei siti supportati (oltre un migliaio), il download parte subito. -tuttavia, molti siti di informazione, piattaforme didattiche o altri portali usano player generici non supportati direttamente.
+lo sniffer aggira il problema intercettando il flusso video reale (solitamente file .m3u8, .mpd o .mp4) mentre la pagina viene caricata, permettendoti di scaricarlo anche quando yt-dlp restituisce errore.
 
 ## 📸 Screenshot
 <img width="1173" height="932" alt="Screenshot_1" src="https://github.com/user-attachments/assets/9264aef9-b670-4825-ae46-fac5ae1f8693" />

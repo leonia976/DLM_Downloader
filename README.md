@@ -18,7 +18,7 @@ in italiano e qualche riga in inglese, ma tradurre il testo nel codice è davver
 - **Extra:** Attività download (un calendario che memorizza tutto ciò che scarichi)
 
 ## 📸 Screenshot
-<img width="1169" height="930" alt="Screenshot_1" src="https://github.com/user-attachments/assets/f601fd8f-6065-4ce2-950e-22e7005cb7d4" />
+<img width="1173" height="932" alt="Screenshot_1" src="https://github.com/user-attachments/assets/9264aef9-b670-4825-ae46-fac5ae1f8693" />
 <img width="1169" height="927" alt="Screenshot_2" src="https://github.com/user-attachments/assets/1580c073-4279-465b-a2e9-fcdb3b966d68" />
 <img width="1171" height="927" alt="Screenshot_3" src="https://github.com/user-attachments/assets/8d02c9cb-5689-4ba8-b5de-2483b7337f07" />
 

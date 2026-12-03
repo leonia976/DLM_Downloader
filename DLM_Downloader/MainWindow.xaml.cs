@@ -553,26 +553,20 @@ public partial class MainWindow : Window
     {
         try
         {
-            using var http = new System.Net.Http.HttpClient();
-            byte[] bytes = await http.GetByteArrayAsync(thumbUrl);
+            byte[] bytes = await _httpClient.GetByteArrayAsync(thumbUrl);
+            if (bytes == null || bytes.Length == 0) return;
 
-            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
-            using (var ms = new MemoryStream(bytes))
-            {
-                bitmap.BeginInit();
-                bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                bitmap.StreamSource = ms;
-                bitmap.EndInit();
-                bitmap.Freeze();
-            }
+            _currentOriginalThumbBytes = bytes;
 
-            ImgThumbnail.Source = bitmap;
+            using var magick = new MagickImage(bytes);
+            ImgThumbnail.Source = ConvertMagickToBitmapSource(magick);
         }
         catch
         {
-            // Se il formato è WebP non supportato nativamente da WPF, mantiene l'immagine precedente
+            // Mantiene l'immagine precedente in caso di errore
         }
     }
+
     private void TryAutoPasteFromClipboard()
     {
         try
@@ -1741,7 +1735,7 @@ public partial class MainWindow : Window
             if (RbAudioMp3192?.IsChecked == true)
             {
                 badge = "MP3 192K";
-                args.AddRange(new[] { "-f", fmt, "-x", "--audio-format", "mp3", "--audio-quality", "192K", "--embed-metadata" });
+                args.AddRange(new[] { "-f", fmt, "-x", "--audio-format", "mp3", "--audio-quality", "192K", "--embed-thumbnail", "--convert-thumbnails", "jpg", "--embed-metadata" });
             }
             else if (RbAudioM4a?.IsChecked == true)
             {
@@ -1751,13 +1745,11 @@ public partial class MainWindow : Window
             else
             {
                 badge = "MP3 MAX";
-                args.AddRange(new[] { "-f", fmt, "-x", "--audio-format", "mp3", "--audio-quality", "0", "--embed-metadata" });
+                args.AddRange(new[] { "-f", fmt, "-x", "--audio-format", "mp3", "--audio-quality", "0", "--embed-thumbnail", "--convert-thumbnails", "jpg", "--embed-metadata" });
             }
         }
         else
         {
-            // ... il resto del blocco Video rimane uguale
-
             // SCHEDA VIDEO: combina la card risoluzione scelta con il profilo contenitore (MKV / MP4 / Old TV / No Audio)
             var videoCard = _videoCards.FirstOrDefault(x => x.IsSelected);
             string resLabel = videoCard?.ResolutionLabel ?? "1080P";
@@ -1776,33 +1768,31 @@ public partial class MainWindow : Window
                 badge = $"{resLabel} COMPAT";
                 args.AddRange(new[]
                 {
-                    "-f", $"{compatVideo}+{compatAudio}/best[ext=mp4]/best",
-                    "--merge-output-format", "mp4",
-                    "--embed-thumbnail", "--convert-thumbnails", "jpg",
-                    "--embed-metadata"
-                });
+                "-f", $"{compatVideo}+{compatAudio}/best[ext=mp4]/best",
+                "--merge-output-format", "mp4",
+                "--embed-metadata"
+            });
             }
             else if (RbVideoOldTv?.IsChecked == true)
             {
                 badge = $"{resLabel} OLD TV";
                 args.AddRange(new[]
                 {
-                    "-f", $"{videoFilter}+{langFilter}/best",
-                    "--recode-video", "mp4",
-                    "--postprocessor-args", "VideoConvertor:-r 30 -c:v libx264 -profile:v high -level:v 4.1 -pix_fmt yuv420p -crf 21 -c:a aac -b:a 192k"
-                });
+                "-f", $"{videoFilter}+{langFilter}/best",
+                "--recode-video", "mp4",
+                "--postprocessor-args", "VideoConvertor:-r 30 -c:v libx264 -profile:v high -level:v 4.1 -pix_fmt yuv420p -crf 21 -c:a aac -b:a 192k"
+            });
             }
             else if (RbVideoMp4?.IsChecked == true)
             {
                 badge = $"{resLabel} MP4";
-                args.AddRange(new[] { "-f", $"{videoFilter}+{langFilter}/best", "--merge-output-format", "mp4", "--embed-thumbnail", "--convert-thumbnails", "jpg", "--embed-metadata" });
+                args.AddRange(new[] { "-f", $"{videoFilter}+{langFilter}/best", "--merge-output-format", "mp4", "--embed-metadata" });
             }
             else
             {
                 badge = $"{resLabel} MKV";
-                args.AddRange(new[] { "-f", $"{videoFilter}+{langFilter}/best", "--merge-output-format", "mkv", "--embed-thumbnail", "--convert-thumbnails", "jpg", "--embed-metadata" });
+                args.AddRange(new[] { "-f", $"{videoFilter}+{langFilter}/best", "--merge-output-format", "mkv", "--embed-metadata" });
             }
-
         }
 
         // Sottotitoli reali/originali spuntati
@@ -1816,7 +1806,7 @@ public partial class MainWindow : Window
         {
             args.Add("--write-subs");
             if (selectedSubs.Any(c => c.Contains("orig", StringComparison.OrdinalIgnoreCase)))
-            args.Add("--write-auto-subs");
+                args.Add("--write-auto-subs");
             args.Add("--sub-langs");
             args.Add(string.Join(",", selectedSubs));
             args.Add("--sub-format");
@@ -1824,6 +1814,7 @@ public partial class MainWindow : Window
             args.Add("--ignore-errors");
             args.Add("--embed-subs");
         }
+
         if (ChkPillAria2?.IsChecked == true)
         {
             string ariaPath = Path.Combine(AppContext.BaseDirectory, "bin", "aria2c.exe");
@@ -1838,6 +1829,7 @@ public partial class MainWindow : Window
 
         return (args, badge);
     }
+
 
 
     private async void BtnDownload_Click(object sender, RoutedEventArgs e)
@@ -2484,7 +2476,7 @@ public partial class MainWindow : Window
                 psi.ArgumentList.Add(_sniffedUserAgent);
             }
 
-            psi.ArgumentList.Add("--hls-prefer-ffmpeg");
+           // psi.ArgumentList.Add("--hls-prefer-ffmpeg");
 
             // Usa il titolo della pagina web al posto di %(title)s (che per gli m3u8 sarebbe "master" o "index")
             string pageTitle = string.Empty;

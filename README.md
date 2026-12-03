@@ -16,6 +16,7 @@ in italiano e qualche riga in inglese, ma tradurre il testo nel codice è davver
 [MKVToolNix](https://mkvtoolnix.download/downloads.html) .
 - **Cronologia:** i link verranno salvati su file di testo (cronologia_link.txt) e memorizzati nella sezione cronologia, permettendo oltre di memorizzarli, di riattivarli, testarli e cancellarli.
 - **Extra:** Attività download (un calendario che memorizza tutto ciò che scarichi)
+- Sniffer (scarica video da alcuni siti non compatibili da yt-dlp)
 
 ## 📸 Screenshot
 <img width="1173" height="932" alt="Screenshot_1" src="https://github.com/user-attachments/assets/9264aef9-b670-4825-ae46-fac5ae1f8693" />

@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:AL_DL"
         mc:Ignorable="d"
-        Title="DLM • Media Downloader v1.0"
+        Title="DLM • Media Downloader v1.1"
         Height="750"
         Width="950"
         MinHeight="750"
@@ -296,21 +296,88 @@
                                    VerticalAlignment="Center" />
 
                                     <CheckBox x:Name="ChkBatchMode"
-                                  Grid.Column="1"
-                                  Content="Modalità Batch"
-                                  Foreground="#FF64BB11"
-                                  FontSize="24"
-                                  FontFamily="Consolas"
-                                  VerticalAlignment="Center"
-                                  VerticalContentAlignment="Center"
-                                  Cursor="Hand"
-                                  ToolTip="Attiva l'inserimento di più link contemporaneamente (uno per riga)"
-                                  Checked="ChkBatchMode_Changed"
-                                  Unchecked="ChkBatchMode_Changed">
-                                        <CheckBox.LayoutTransform>
-                                            <ScaleTransform ScaleX="0.60" ScaleY="0.60" />
-                                        </CheckBox.LayoutTransform>
+          Grid.Column="1"
+          Content="Modalità Batch"
+          Cursor="Hand"
+          VerticalAlignment="Center"
+          ToolTip="Attiva l'inserimento di più link contemporaneamente (uno per riga)"
+          Checked="ChkBatchMode_Changed"
+          Unchecked="ChkBatchMode_Changed">
+                                        <CheckBox.Template>
+                                            <ControlTemplate TargetType="CheckBox">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
+                                                    <TextBlock x:Name="LblSwitch"
+                           Text="{TemplateBinding Content}"
+                           Foreground="#CCCCCC"
+                           FontFamily="Consolas"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+                                                    <Border x:Name="Track"
+                        Width="36"
+                        Height="18"
+                        CornerRadius="9"
+                        Background="#2D2D30"
+                        BorderBrush="#454545"
+                        BorderThickness="1">
+                                                        <Ellipse x:Name="Thumb"
+                             Width="12"
+                             Height="12"
+                             Fill="#8E8E93"
+                             HorizontalAlignment="Left"
+                             Margin="2,0">
+                                                            <Ellipse.RenderTransform>
+                                                                <TranslateTransform x:Name="ThumbSlide" X="0" />
+                                                            </Ellipse.RenderTransform>
+                                                        </Ellipse>
+                                                    </Border>
+                                                </StackPanel>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Track" Property="BorderBrush" Value="#64BB11" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="LblSwitch" Property="Foreground" Value="#64BB11" />
+                                                        <Setter TargetName="Track" Property="Background" Value="#64BB11" />
+                                                        <Setter TargetName="Track" Property="BorderBrush" Value="#64BB11" />
+                                                        <Setter TargetName="Thumb" Property="Fill" Value="#121212" />
+                                                        <Trigger.EnterActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="ThumbSlide"
+                                                 Storyboard.TargetProperty="X"
+                                                 To="18"
+                                                 Duration="0:0:0.18">
+                                                                        <DoubleAnimation.EasingFunction>
+                                                                            <CubicEase EasingMode="EaseOut" />
+                                                                        </DoubleAnimation.EasingFunction>
+                                                                    </DoubleAnimation>
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.EnterActions>
+                                                        <Trigger.ExitActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="ThumbSlide"
+                                                 Storyboard.TargetProperty="X"
+                                                 To="0"
+                                                 Duration="0:0:0.18">
+                                                                        <DoubleAnimation.EasingFunction>
+                                                                            <CubicEase EasingMode="EaseOut" />
+                                                                        </DoubleAnimation.EasingFunction>
+                                                                    </DoubleAnimation>
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.ExitActions>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </CheckBox.Template>
                                     </CheckBox>
+
+
+
                                 </Grid>
 
                                 <Grid>
@@ -375,6 +442,13 @@
                                TextWrapping="Wrap"
                                MaxHeight="36"
                                TextTrimming="CharacterEllipsis" />
+                                <!-- AGGIUNGI QUESTO SUBITO SOTTO TxtVideoTitle -->
+                                <TextBlock x:Name="TxtVideoSubtitle"
+           Text=""
+           Foreground="#00D8FF"
+           FontSize="10"
+           Margin="0,2,0,0"
+           Visibility="Collapsed" />
                             </StackPanel>
 
                             <TabControl x:Name="SubFormatTabs"
@@ -399,11 +473,26 @@
           Style="{StaticResource TogglePillStyle}"
           Margin="0,0,6,4"
           ToolTip="Accelera il download con 16 connessioni parallele tramite aria2c.exe" />
+
+                                            <CheckBox x:Name="ChkPillEmbedThumb"
+          Content="🖼️ Copertina"
+          IsChecked="True"
+          Style="{StaticResource TogglePillStyle}"
+          Margin="0,0,6,4"
+          ToolTip="Incorpora la miniatura del video come copertina del file MP4/MKV in Esplora File" />
+
                                             <CheckBox x:Name="ChkPillSniffer"
-          Content="🌐 Sniffer"
+          Content="🌐 Sniffer Web"
           Style="{StaticResource TogglePillStyle}"
           Margin="0,0,6,4"
           ToolTip="Cerca flussi .m3u8 / .mp4 nascosti da script JS tramite browser invisibile (si attiva anche in automatico se yt-dlp fallisce)" />
+
+                                            <CheckBox x:Name="ChkPillUnsafeExt"
+          Content="🔓 Unsafe Ext"
+          Style="{StaticResource TogglePillStyle}"
+          Margin="0,0,6,4"
+          ToolTip="Consente estensioni file non standard (allow-unsafe-ext). Usare solo su siti fidati se il download viene bloccato." />
+
                                         </WrapPanel>
 
                                         <ScrollViewer MaxHeight="145" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -643,19 +732,21 @@
                         </StackPanel>
                         <!-- Miniatura Grande (320x180) a destra -->
                         <Border x:Name="BorderThumbnail"
-                    Grid.Column="1"
-                    Width="320"
-                    Height="180"
-                    BorderBrush="#222222"
-                    BorderThickness="1"
-                    Background="#181818"
-                    CornerRadius="1"
-                    VerticalAlignment="Top"
-                    UseLayoutRounding="True"
-                    SnapsToDevicePixels="True"
-                    Cursor="Hand"
-                    ToolTip="Trascina sul Desktop o in una cartella per salvare la miniatura"
-                    MouseMove="BorderThumbnail_MouseMove">
+        Grid.Column="1"
+        Width="320"
+        Height="180"
+        BorderBrush="#222222"
+        BorderThickness="1"
+        Background="#181818"
+        CornerRadius="1"
+        VerticalAlignment="Top"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Cursor="Hand"
+        ToolTip="Doppio clic per aprire nel browser • Trascina per salvare la miniatura"
+        MouseMove="BorderThumbnail_MouseMove"
+        MouseLeftButtonDown="BorderThumbnail_MouseLeftButtonDown">
+
 
                             <Grid>
                                 <!-- 1. IMMAGINE PLACEHOLDER INTEGRATA -->
@@ -740,7 +831,7 @@
 
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="2">
+                                    <Grid Margin="2,3">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="22" />
                                             <ColumnDefinition Width="*" />
@@ -748,25 +839,49 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
 
+                                        <!-- Colonna 0: Favicon del sito -->
                                         <Image Grid.Column="0"
                    Source="{Binding Favicon}"
                    Width="16"
                    Height="16"
-                   Margin="0,0,6,0"
-                   VerticalAlignment="Center"
+                   Margin="0,2,6,0"
+                   VerticalAlignment="Top"
                    RenderOptions.BitmapScalingMode="HighQuality" />
 
-                                        <TextBlock Grid.Column="1"
-                       Text="{Binding DisplayTitle}"
-                       TextTrimming="CharacterEllipsis"
-                       VerticalAlignment="Center" />
+                                        <!-- Colonna 1: Titolo + Riga secondaria (Canale • Visualizzazioni) -->
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayTitle}"
+                           Foreground="#FFFFFF"
+                           FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis" />
 
+                                            <!-- Mostra "NomeCanale • 1.2 Mln visualizzazioni" solo se presente -->
+                                            <TextBlock Text="{Binding SubtitleInfo}"
+                           Foreground="#8E8E93"
+                           FontSize="10"
+                           Margin="0,2,0,0"
+                           TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding SubtitleInfo}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+
+                                        <!-- Colonna 2: Durata -->
                                         <TextBlock Grid.Column="2"
                        Text="{Binding Duration}"
                        Foreground="#9E9E9E"
                        Margin="10,0"
                        VerticalAlignment="Center" />
 
+                                        <!-- Colonna 3: Tasto Rimuovi -->
                                         <Button Grid.Column="3"
                     Content="✕"
                     Width="20"
@@ -779,6 +894,7 @@
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
+
 
                         </ListBox>
 
@@ -1031,10 +1147,10 @@
                     <!-- Lista Card Scaricate -->
                     <ListBox x:Name="LstHistory"
          Grid.Row="2"
-                     Background="Transparent"
-                     BorderThickness="0"
-                     HorizontalContentAlignment="Stretch"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+         Background="Transparent"
+         BorderThickness="0"
+         HorizontalContentAlignment="Stretch"
+         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Padding" Value="0" />
@@ -1053,10 +1169,10 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="#252526"
-                BorderBrush="#353538"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="10">
+                    BorderBrush="#353538"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="10">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="110" />
@@ -1066,17 +1182,16 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
 
-                                        <!-- Miniatura arrotondata -->
-                                        <!-- Miniatura arrotondata (si sfoca e si attenua se il file non esiste più) -->
+                                        <!-- Colonna 0: Miniatura arrotondata -->
                                         <Border Grid.Column="0"
-        Width="104"
-        Height="58"
-        CornerRadius="6"
-        Background="#181818"
-        ClipToBounds="True">
+                            Width="104"
+                            Height="58"
+                            CornerRadius="6"
+                            Background="#181818"
+                            ClipToBounds="True">
                                             <Image Source="{Binding ThumbnailImage}"
-           Stretch="UniformToFill"
-           RenderOptions.BitmapScalingMode="HighQuality">
+                               Stretch="UniformToFill"
+                               RenderOptions.BitmapScalingMode="HighQuality">
                                                 <Image.Style>
                                                     <Style TargetType="Image">
                                                         <Setter Property="Opacity" Value="1" />
@@ -1095,18 +1210,18 @@
                                             </Image>
                                         </Border>
 
-
-                                        <!-- Titolo selezionabile col mouse + Percorso file sbiadito + Avviso rosso separato -->
+                                        <!-- Colonna 1: Titolo + Canale/Visualizzazioni + Percorso -->
                                         <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                            <!-- 1. Titolo -->
                                             <TextBox Text="{Binding Title, Mode=OneWay}"
-             IsReadOnly="True"
-             Background="Transparent"
-             BorderThickness="0"
-             Padding="0"
-             FontSize="13"
-             FontWeight="Bold"
-             SelectionBrush="#0E639C"
-             Cursor="IBeam">
+                                 IsReadOnly="True"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="0"
+                                 FontSize="13"
+                                 FontWeight="Bold"
+                                 SelectionBrush="#0E639C"
+                                 Cursor="IBeam">
                                                 <TextBox.Style>
                                                     <Style TargetType="TextBox">
                                                         <Setter Property="Foreground" Value="#FFFFFF" />
@@ -1119,11 +1234,29 @@
                                                 </TextBox.Style>
                                             </TextBox>
 
-                                            <!-- Percorso file (sbiadito quando il file non esiste più) -->
+                                            <!-- 2. Canale e Visualizzazioni (nascosto automaticamente se vuoto) -->
+                                            <TextBlock Text="{Binding SubtitleInfo}"
+                                   Foreground="#00D8FF"
+                                   FontSize="10.5"
+                                   Margin="0,2,0,0"
+                                   TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding SubtitleInfo}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+
+                                            <!-- 3. Percorso file -->
                                             <TextBlock Text="{Binding FilePath}"
-               FontSize="11"
-               Margin="0,4,0,0"
-               TextTrimming="CharacterEllipsis">
+                                   FontSize="11"
+                                   Margin="0,3,0,0"
+                                   TextTrimming="CharacterEllipsis">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="#9E9E9E" />
@@ -1136,11 +1269,11 @@
                                                 </TextBlock.Style>
                                             </TextBlock>
 
-                                            <!-- Riga rossa separata "ⓘ File missing" visibile solo se FileExists è False -->
+                                            <!-- 4. Avviso file mancante -->
                                             <TextBlock Text="ⓘ File missing"
-               FontSize="11"
-               Foreground="#E57373"
-               Margin="0,4,0,0">
+                                   FontSize="11"
+                                   Foreground="#E57373"
+                                   Margin="0,4,0,0">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -1154,58 +1287,58 @@
                                             </TextBlock>
                                         </StackPanel>
 
-
-                                        <!-- Badge Risoluzione / Formato -->
+                                        <!-- Colonna 2: Badge Risoluzione / Formato -->
                                         <Border Grid.Column="2"
-                        BorderBrush="#4A4A4F"
-                        BorderThickness="1"
-                        Background="#1E1E1E"
-                        CornerRadius="10"
-                        Padding="10,3"
-                        Margin="8,0"
-                        VerticalAlignment="Center">
+                            BorderBrush="#4A4A4F"
+                            BorderThickness="1"
+                            Background="#1E1E1E"
+                            CornerRadius="10"
+                            Padding="10,3"
+                            Margin="8,0"
+                            VerticalAlignment="Center">
                                             <TextBlock Text="{Binding QualityBadge}"
-                               FontSize="10"
-                               FontWeight="Bold"
-                               Foreground="#D0D0D0" />
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#D0D0D0" />
                                         </Border>
 
-                                        <!-- Durata -->
+                                        <!-- Colonna 3: Durata -->
                                         <TextBlock Grid.Column="3"
-                           Text="{Binding Duration}"
-                           Foreground="#BDBDBD"
-                           FontSize="11"
-                           Margin="12,0"
-                           VerticalAlignment="Center" />
+                               Text="{Binding Duration}"
+                               Foreground="#BDBDBD"
+                               FontSize="11"
+                               Margin="12,0"
+                               VerticalAlignment="Center" />
 
-                                        <!-- Azioni rapide: Riproduci / Riscarica / Cartella / Elimina -->
+                                        <!-- Colonna 4: Azioni rapide -->
                                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button Content="▶"
-                            Width="26" Height="26"
-                            Margin="0,0,4,0"
-                            ToolTip="Riproduci file"
-                            Tag="{Binding}"
-                            Click="BtnPlayHistory_Click" />
+                                Width="26" Height="26"
+                                Margin="0,0,4,0"
+                                ToolTip="Riproduci file"
+                                Tag="{Binding}"
+                                Click="BtnPlayHistory_Click" />
                                             <Button Content="↻"
-                            Width="26" Height="26"
-                            Margin="0,0,4,0"
-                            Foreground="#4EC9B0"
-                            FontWeight="Bold"
-                            ToolTip="Ricarica URL nel Downloader"
-                            Tag="{Binding}"
-                            Click="BtnReloadHistory_Click" />
+                                Width="26" Height="26"
+                                Margin="0,0,4,0"
+                                Foreground="#4EC9B0"
+                                FontWeight="Bold"
+                                ToolTip="Ricarica URL nel Downloader"
+                                Tag="{Binding}"
+                                Click="BtnReloadHistory_Click" />
                                             <Button Content="📁"
-                            Width="26" Height="26"
-                            Margin="0,0,4,0"
-                            ToolTip="Mostra nella cartella"
-                            Tag="{Binding}"
-                            Click="BtnFolderHistory_Click" />
+                                Width="26" Height="26"
+                                Margin="0,0,4,0"
+                                ToolTip="Mostra nella cartella"
+                                Tag="{Binding}"
+                                Click="BtnFolderHistory_Click" />
                                             <Button Content="✕"
-                            Width="26" Height="26"
-                            Foreground="#FF6B6B"
-                            ToolTip="Rimuovi dalla cronologia"
-                            Tag="{Binding}"
-                            Click="BtnDeleteHistoryItem_Click" />
+                                Width="26" Height="26"
+                                Foreground="#FF6B6B"
+                                ToolTip="Rimuovi dalla cronologia"
+                                Tag="{Binding}"
+                                Click="BtnDeleteHistoryItem_Click" />
+
                                         </StackPanel>
                                     </Grid>
                                 </Border>

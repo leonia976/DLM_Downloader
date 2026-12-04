@@ -1,5 +1,6 @@
 ﻿using ImageMagick;
-using ImageMagick.Drawing;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -9,22 +10,27 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
 namespace AL_DL;
 // Classe leggera per ogni riga della playlist
 public class PlaylistVideoItem
 {
-
     public int Index { get; set; }
     public string Url { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
+    public string ChannelName { get; set; } = string.Empty; // Nome del canale / autore
+    public string ViewCountText { get; set; } = string.Empty; // Es. "1,2 Mln visualizzazioni"
     public string Duration { get; set; } = "00:00";
     public string ThumbnailUrl { get; set; } = string.Empty;
-    public System.Windows.Media.ImageSource? Favicon { get; set; } 
-    public string DisplayTitle => $"{Index:D2} - {Title}";
+    public System.Windows.Media.ImageSource? Favicon { get; set; }
     public DateTime DownloadedAt { get; set; } = DateTime.Now;
+
+    public string DisplayTitle => $"{Index:D2} - {Title}";
+
+    // Comoda per lo XAML: mostra "NomeCanale • 1.2M visualizzazioni" (gestendo eventuali campi vuoti)
+    public string SubtitleInfo => string.Join(" • ",
+        new[] { ChannelName, ViewCountText }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
+
 
 
 public partial class MainWindow : Window
@@ -180,43 +186,43 @@ public partial class MainWindow : Window
                 targetHeight = parsedH;
             }
 
-   
-                // Ordina dando priorità ai codec moderni (AV1 / VP9) o dimensione maggiore
-                for (int i = 0; i < groupedRes.Count; i++)
+
+            // Ordina dando priorità ai codec moderni (AV1 / VP9) o dimensione maggiore
+            for (int i = 0; i < groupedRes.Count; i++)
+            {
+                var best = groupedRes[i]
+                    .OrderByDescending(x => x.IsHdr ? 1 : 0)
+                    .ThenByDescending(x => x.Codec == "AV1" ? 2 : x.Codec == "VP9" ? 1 : 0)
+                    .ThenByDescending(x => x.Size)
+                    .First();
+
+                string resLabel = groupedRes[i].Key switch
                 {
-                    var best = groupedRes[i]
-                        .OrderByDescending(x => x.IsHdr ? 1 : 0)
-                        .ThenByDescending(x => x.Codec == "AV1" ? 2 : x.Codec == "VP9" ? 1 : 0)
-                        .ThenByDescending(x => x.Size)
-                        .First();
+                    4320 => "8K",
+                    2160 => "4K",
+                    1440 => "2K",
+                    _ => $"{groupedRes[i].Key}P"
+                };
 
-                    string resLabel = groupedRes[i].Key switch
-                    {
-                        4320 => "8K",
-                        2160 => "4K",
-                        1440 => "2K",
-                        _ => $"{groupedRes[i].Key}P"
-                    };
+                bool isPreferred = groupedRes[i].Key == targetHeight ||
+                                   (i == 0 && !groupedRes.Any(g => g.Key == targetHeight));
 
-                    bool isPreferred = groupedRes[i].Key == targetHeight ||
-                                       (i == 0 && !groupedRes.Any(g => g.Key == targetHeight));
-
-                    _videoCards.Add(new VideoFormatCard
-                    {
-                        ResolutionLabel = resLabel,
-                        SizeText = FormatBytes(best.Size),
-                        FpsText = $"{Math.Round(best.Fps)} fps",
-                        CodecText = best.Codec,
-                        FormatFilter = $"bestvideo[height<={best.RealHeight}]",
-                        IsBest = i == 0,
-                        IsHdr = best.IsHdr,
-                        IsSelected = isPreferred
-                    });
-                }
+                _videoCards.Add(new VideoFormatCard
+                {
+                    ResolutionLabel = resLabel,
+                    SizeText = FormatBytes(best.Size),
+                    FpsText = $"{Math.Round(best.Fps)} fps",
+                    CodecText = best.Codec,
+                    FormatFilter = $"bestvideo[height<={best.RealHeight}]",
+                    IsBest = i == 0,
+                    IsHdr = best.IsHdr,
+                    IsSelected = isPreferred
+                });
+            }
 
 
 
-                TabVideoHeader.Text = $"🎬 Video ({_videoCards.Count})";
+            TabVideoHeader.Text = $"🎬 Video ({_videoCards.Count})";
 
             // 2. POPOLA LE PILLOLE DELLE LINGUE AUDIO
             PanelAudioLangPills.Children.Clear();
@@ -318,6 +324,50 @@ public partial class MainWindow : Window
             AppendLog($"[DEBUG PARSE] {ex.Message}");
         }
     }
+    private static string ExtractChannelFromJson(JsonElement root)
+    {
+        // yt-dlp usa campi diversi a seconda del sito (YouTube, Twitch, TikTok, ecc.)
+        string[] keys = { "channel", "uploader", "creator", "artist", "playlist_uploader" };
+        foreach (var key in keys)
+        {
+            if (root.TryGetProperty(key, out var prop) && prop.ValueKind == JsonValueKind.String)
+            {
+                string? val = prop.GetString();
+                if (!string.IsNullOrWhiteSpace(val)) return val;
+            }
+        }
+        return string.Empty;
+    }
+    private static string FormatViewsFromJson(JsonElement root)
+    {
+        if (root.TryGetProperty("view_count", out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out long views))
+        {
+            return views switch
+            {
+                >= 1_000_000_000 => $"{views / 1_000_000_000.0:F1} Mld visualizzazioni",
+                >= 1_000_000 => $"{views / 1_000_000.0:F1} Mln visualizzazioni",
+                >= 1_000 => $"{views / 1_000.0:F1} Mila visualizzazioni",
+                _ => $"{views} visualizzazioni"
+            };
+        }
+        return string.Empty;
+    }
+
+    private static string ExtractThumbnailFromJson(JsonElement root)
+    {
+        if (root.TryGetProperty("thumbnail", out var th) && th.ValueKind == JsonValueKind.String)
+            return th.GetString() ?? string.Empty;
+
+        if (root.TryGetProperty("thumbnails", out var thumbs) && thumbs.ValueKind == JsonValueKind.Array)
+        {
+            var last = thumbs.EnumerateArray().LastOrDefault();
+            if (last.ValueKind == JsonValueKind.Object && last.TryGetProperty("url", out var u))
+                return u.GetString() ?? string.Empty;
+        }
+        return string.Empty;
+    }
+
+
 
     private void RefreshDownloadActivityHeatmap()
     {
@@ -607,9 +657,10 @@ public partial class MainWindow : Window
     private void LoadDefaultThumbnail()
     {
         BadgeDuration.Visibility = Visibility.Collapsed;
+        TxtVideoSubtitle.Visibility = Visibility.Collapsed;
         ImgThumbnail.Source = null;
     }
-    
+
 
     private void BtnClearUrl_Click(object sender, RoutedEventArgs e)
     {
@@ -841,6 +892,9 @@ public partial class MainWindow : Window
                             Index = index++,
                             Url = videoUrl,
                             Title = title,
+                            ChannelName = ExtractChannelFromJson(root),
+                            ViewCountText = FormatViewsFromJson(root),
+                            ThumbnailUrl = ExtractThumbnailFromJson(root),
                             Duration = duration,
                             Favicon = siteFavicon
                         });
@@ -1038,6 +1092,19 @@ public partial class MainWindow : Window
             ? titleProp.GetString() ?? "Titolo sconosciuto"
             : "Titolo sconosciuto";
         TxtVideoTitle.Text = title;
+        string channel = ExtractChannelFromJson(root);
+        string views = FormatViewsFromJson(root);
+        string subInfo = string.Join(" • ", new[] { channel, views }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        if (!string.IsNullOrEmpty(subInfo))
+        {
+            TxtVideoSubtitle.Text = subInfo;
+            TxtVideoSubtitle.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            TxtVideoSubtitle.Visibility = Visibility.Collapsed;
+        }
 
         if (root.TryGetProperty("duration", out var durProp) && durProp.ValueKind == JsonValueKind.Number)
         {
@@ -1488,6 +1555,21 @@ public partial class MainWindow : Window
             AppendLog($"[ERRORE DRAG & DROP] {ex.Message}");
         }
     }
+    private void BorderThumbnail_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            string firstUrl = TxtUrl.Text
+                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(u => u.Trim())
+                .FirstOrDefault(u => Uri.TryCreate(u, UriKind.Absolute, out _)) ?? string.Empty;
+
+            if (!string.IsNullOrEmpty(firstUrl))
+            {
+                Process.Start(new ProcessStartInfo(firstUrl) { UseShellExecute = true });
+            }
+        }
+    }
 
     private static BitmapSource ConvertMagickToBitmapSource(MagickImage magickImage)
     {
@@ -1694,8 +1776,12 @@ public partial class MainWindow : Window
 
                 item.Title = title;
                 item.Duration = durationStr;
+                item.ChannelName = ExtractChannelFromJson(root);
+                item.ViewCountText = FormatViewsFromJson(root);
+                item.ThumbnailUrl = ExtractThumbnailFromJson(root);
 
                 LstPlaylist.Items.Refresh();
+
             }
         }
         catch
@@ -1708,11 +1794,16 @@ public partial class MainWindow : Window
     private (List<string> Args, string BadgeLabel) BuildArgumentsFromSelectedCards(bool isBatchMode)
     {
         var args = new List<string>
-    {
-        isBatchMode ? "--yes-playlist" : "--no-playlist",
-        "--compat-options",
-        "allow-unsafe-ext"
-    };
+{
+    isBatchMode ? "--yes-playlist" : "--no-playlist"
+};
+
+        if (ChkPillUnsafeExt?.IsChecked == true)
+        {
+            args.Add("--compat-options");
+            args.Add("allow-unsafe-ext");
+        }
+
 
         string browserCookie = (CmbBrowserCookies?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "none";
         if (!string.IsNullOrEmpty(browserCookie) && browserCookie != "none")
@@ -1792,6 +1883,13 @@ public partial class MainWindow : Window
             {
                 badge = $"{resLabel} MKV";
                 args.AddRange(new[] { "-f", $"{videoFilter}+{langFilter}/best", "--merge-output-format", "mkv", "--embed-metadata" });
+            }
+            // Incorpora la miniatura come copertina del file video (escluso profilo Old TV)
+            if (ChkPillEmbedThumb?.IsChecked == true && RbVideoOldTv?.IsChecked != true)
+            {
+                args.Add("--embed-thumbnail");
+                args.Add("--convert-thumbnails");
+                args.Add("jpg");
             }
         }
 
@@ -2476,7 +2574,7 @@ public partial class MainWindow : Window
                 psi.ArgumentList.Add(_sniffedUserAgent);
             }
 
-           // psi.ArgumentList.Add("--hls-prefer-ffmpeg");
+            // psi.ArgumentList.Add("--hls-prefer-ffmpeg");
 
             // Usa il titolo della pagina web al posto di %(title)s (che per gli m3u8 sarebbe "master" o "index")
             string pageTitle = string.Empty;
@@ -2567,12 +2665,17 @@ public partial class MainWindow : Window
     {
         public string Url { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
+        public string ChannelName { get; set; } = string.Empty;   // <-- NUOVO
+        public string ViewCountText { get; set; } = string.Empty; // <-- NUOVO
         public string FilePath { get; set; } = string.Empty;
         public string QualityBadge { get; set; } = "1080P";
         public string Duration { get; set; } = "00:00";
         public string ThumbnailPath { get; set; } = string.Empty;
         public DateTime DownloadedAt { get; set; } = DateTime.Now;
+
         [System.Text.Json.Serialization.JsonIgnore]
+        public string SubtitleInfo => string.Join(" • ",
+            new[] { ChannelName, ViewCountText }.Where(s => !string.IsNullOrWhiteSpace(s)));
         public bool FileExists => !string.IsNullOrEmpty(FilePath) && File.Exists(FilePath);
 
         [System.Text.Json.Serialization.JsonIgnore]
@@ -2654,8 +2757,6 @@ public partial class MainWindow : Window
             psi.ArgumentList.Add("--skip-download");
             psi.ArgumentList.Add("--no-warnings");
 
-
-
             // Aggiunge cookie e deno come nell'anteprima per evitare blocchi di YouTube
             string browserCookie = (CmbBrowserCookies?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "none";
             if (!string.IsNullOrEmpty(browserCookie) && browserCookie != "none")
@@ -2680,6 +2781,8 @@ public partial class MainWindow : Window
             string title = !string.IsNullOrWhiteSpace(TxtVideoTitle?.Text) && TxtVideoTitle.Text != "Titolo sconosciuto"
                 ? TxtVideoTitle.Text
                 : url;
+            string channel = string.Empty;
+            string views = string.Empty;
             string duration = !string.IsNullOrWhiteSpace(TxtDuration?.Text) ? TxtDuration.Text : "00:00";
             string thumbUrl = string.Empty;
 
@@ -2692,9 +2795,11 @@ public partial class MainWindow : Window
 
                 if (root.TryGetProperty("title", out var t) && !string.IsNullOrWhiteSpace(t.GetString()))
                     title = t.GetString()!;
+
+                channel = ExtractChannelFromJson(root);
+                views = FormatViewsFromJson(root);
                 duration = FormatDurationFromJson(root);
-                if (root.TryGetProperty("thumbnail", out var th) && th.GetString() is string tu)
-                    thumbUrl = tu;
+                thumbUrl = ExtractThumbnailFromJson(root);
             }
 
             string badge = formatTag switch
@@ -2716,8 +2821,8 @@ public partial class MainWindow : Window
                     .FirstOrDefault() ?? DownloadFolderPath)
                 : DownloadFolderPath;
 
-            // 1. Recupera i byte: usa prima quelli già scaricati nell'anteprima, altrimenti li scarica
-            byte[]? imgBytes = _currentOriginalThumbBytes;
+            // 1. Recupera i byte della miniatura (usa la cache solo se non siamo in modalità playlist/batch)
+            byte[]? imgBytes = _playlistItems.Count == 0 ? _currentOriginalThumbBytes : null;
 
             if (imgBytes == null || imgBytes.Length <= 2000)
             {
@@ -2728,7 +2833,7 @@ public partial class MainWindow : Window
                     {
                         try
                         {
-                            var bytes = await _httpClient.GetByteArrayAsync($"https://ytimg.com{ytId}/{res}");
+                            var bytes = await _httpClient.GetByteArrayAsync($"https://ytimg.com/vi/{ytId}/{res}");
                             if (bytes != null && bytes.Length > 2000)
                             {
                                 imgBytes = bytes;
@@ -2770,6 +2875,8 @@ public partial class MainWindow : Window
             {
                 Url = url,
                 Title = title,
+                ChannelName = channel,
+                ViewCountText = views,
                 FilePath = downloadedFile,
                 QualityBadge = badge,
                 Duration = duration,
@@ -2786,6 +2893,7 @@ public partial class MainWindow : Window
             AppendLog($"[ERRORE CRONOLOGIA] {ex.Message}");
         }
     }
+
 
 
     private readonly List<double> _speedHistory = new();
@@ -2941,7 +3049,16 @@ public partial class MainWindow : Window
                         x.FilePath.Contains(q, StringComparison.OrdinalIgnoreCase))
             .ToList();
     }
-
+    private void HistoryThumbnail_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.DataContext is HistoryItem item && !string.IsNullOrWhiteSpace(item.Url))
+        {
+            if (Uri.TryCreate(item.Url, UriKind.Absolute, out _))
+            {
+                Process.Start(new ProcessStartInfo(item.Url) { UseShellExecute = true });
+            }
+        }
+    }
     private void BtnPlayHistory_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is HistoryItem item && File.Exists(item.FilePath))
